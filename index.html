@@ -260,6 +260,26 @@
 
     .clear-btn.visible { display: flex; }
 
+    .download-btn {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    .download-btn:hover {
+      background: var(--accent-hover);
+    }
+
     .quote-toggle-btn {
       background: var(--navy);
       color: #ffffff;
@@ -323,7 +343,7 @@
 
     .sub-filters {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin-top: 6px;
     }
@@ -791,7 +811,7 @@
           <div class="brand-info">
             <h1>WORLD OF CASANOVA</h1>
             <span class="brand-badge">Venta al por Mayor • Talleres y Técnicos</span>
-            <p class="brand-sub">📍 Los Robles, Managua • Vigente a partir del 26 de Noviembre 2026</p>
+            <p class="brand-sub">📍 Los Robles, Managua • <span id="catalogDateLabel">Vigente a partir del 26 de Noviembre 2026</span></p>
           </div>
         </div>
 
@@ -820,6 +840,9 @@
           <input type="search" id="searchInput" placeholder="Buscar modelo, repuesto o código (ej. A15, iPhone 13, S23 Ultra, batería, dock)..." autocomplete="off" />
           <button class="clear-btn" id="clearBtn" title="Limpiar búsqueda">✕</button>
         </div>
+        <a href="https://www.dropbox.com/scl/fo/xcw8iulb299i2cgru14g0/APxdTeRWSwfO9QMYqwJ1_9w?rlkey=xp18pomqbjle843puxgz3ze26&st=xybjd5qs&dl=0" target="_blank" rel="noopener noreferrer" class="download-btn" title="Descargar archivo de lista de precios">
+          📥 Descargar Lista
+        </a>
         <button type="button" class="quote-toggle-btn" id="openDrawerBtn">
           📋 Mi Presupuesto <span class="quote-badge-count" id="headerCartCount">0</span>
         </button>
@@ -842,11 +865,6 @@
         </select>
         <select id="subcatFilter" aria-label="Filtrar por subcategoría">
           <option value="TODAS">Tipo: Todos</option>
-        </select>
-        <select id="currencyFilter" aria-label="Filtrar por moneda">
-          <option value="TODAS">Moneda: USD ($) y C$</option>
-          <option value="USD">Solo Dólares (USD $)</option>
-          <option value="C$">Solo Córdobas (C$)</option>
         </select>
         <select id="statusFilter" aria-label="Filtrar por disponibilidad">
           <option value="TODOS">Estado: Todos</option>
@@ -874,7 +892,7 @@
       <ul>
         <li>Los precios al por mayor pueden estar sujetos a cambio sin previo aviso.</li>
         <li><strong>Baterías:</strong> Garantía de 30 días (para talleres con volumen mayorista consultar garantía extendida).</li>
-        <li><strong>Micrófonos:</strong> Precio base (C$40) aplica en compra mínima de 6 unidades (si es menor, se suman C$10 por pieza).</li>
+        <li><strong>Garantía de Pantallas:</strong> 10 días, tiempo extendido para mayorista, solicita más información.</li>
         <li><strong>Ubicación:</strong> Los Robles, Managua (Mercado Oriental cerrado temporalmente).</li>
       </ul>
     </div>
@@ -956,7 +974,6 @@
     const catTabs = document.getElementById('catTabs');
     const brandFilter = document.getElementById('brandFilter');
     const subcatFilter = document.getElementById('subcatFilter');
-    const currencyFilter = document.getElementById('currencyFilter');
     const statusFilter = document.getElementById('statusFilter');
     const itemsGrid = document.getElementById('itemsGrid');
     const resultCount = document.getElementById('resultCount');
@@ -1299,7 +1316,6 @@
       const tokens = rawQuery.split(/\s+/).filter(Boolean);
       const selectedBrand = brandFilter.value;
       const selectedSub = subcatFilter.value;
-      const selectedCur = currencyFilter.value;
       const selectedStatus = statusFilter.value;
 
       clearBtn.classList.toggle('visible', rawQuery.length > 0);
@@ -1308,7 +1324,6 @@
         if (selectedCat !== 'TODAS' && item.c !== selectedCat) return false;
         if (selectedBrand !== 'TODAS' && item.m !== selectedBrand) return false;
         if (selectedSub !== 'TODAS' && item.s !== selectedSub) return false;
-        if (selectedCur !== 'TODAS' && item.cur !== selectedCur) return false;
         if (selectedStatus !== 'TODOS') {
           if (selectedStatus === 'No disponible') {
             if (item.st !== 'No disponible' && item.st !== 'No existe') return false;
@@ -1356,7 +1371,6 @@
 
     brandFilter.addEventListener('change', applyFilters);
     subcatFilter.addEventListener('change', applyFilters);
-    currencyFilter.addEventListener('change', applyFilters);
     statusFilter.addEventListener('change', applyFilters);
     budgetCurrency.addEventListener('change', updateCartUI);
     budgetLimitInput.addEventListener('input', updateCartUI);
@@ -1370,6 +1384,40 @@
     fbSendBtn.addEventListener('click', sendFullQuoteWhatsApp);
     sendFullQuoteBtn.addEventListener('click', sendFullQuoteWhatsApp);
 
+    function updateCatalogDate() {
+      const dateEl = document.getElementById('catalogDateLabel');
+      if (!dateEl) return;
+      const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      const formatFecha = (d) => `${d.getDate()} de ${meses[d.getMonth()]} ${d.getFullYear()}`;
+
+      // 1. Si catalogo.js incluye const CATALOG_DATE = "YYYY-MM-DD" (o texto)
+      if (typeof CATALOG_DATE !== 'undefined' && CATALOG_DATE) {
+        const str = String(CATALOG_DATE).trim();
+        const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (isoMatch) {
+          const parsed = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+          dateEl.textContent = `Vigente a partir del ${formatFecha(parsed)}`;
+        } else {
+          dateEl.textContent = str.toLowerCase().startsWith('vigente') ? str : `Vigente a partir del ${str}`;
+        }
+        return;
+      }
+
+      // 2. Lee automáticamente la fecha de última modificación (día, mes y año) del archivo catalogo.js en el servidor
+      fetch('catalogo.js', { method: 'HEAD', cache: 'no-cache' })
+        .then(res => {
+          const lastMod = res.headers.get('Last-Modified');
+          if (lastMod) {
+            const d = new Date(lastMod);
+            if (!isNaN(d.getTime())) {
+              dateEl.textContent = `Vigente a partir del ${formatFecha(d)}`;
+            }
+          }
+        })
+        .catch(() => {});
+    }
+
+    updateCatalogDate();
     populateDropdowns();
     syncVendorUI();
     updateCartUI();
