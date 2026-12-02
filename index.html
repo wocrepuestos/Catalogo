@@ -206,26 +206,36 @@
 
     .search-row {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       align-items: center;
     }
 
     .search-box {
       position: relative;
-      flex: 1;
+      flex: 1 1 340px;
+      min-width: 0;
       display: flex;
       align-items: center;
     }
 
     .search-box input {
       width: 100%;
-      padding: 11px 38px 11px 40px;
-      font-size: 14.5px;
+      padding: 13px 40px 13px 42px;
+      font-size: 16px;
       border: 2px solid #cbd5e1;
-      border-radius: 10px;
+      border-radius: 12px;
       background: #ffffff;
       color: var(--text);
       outline: none;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+
+    .action-btns-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
     }
 
     .search-box input:focus {
@@ -350,14 +360,34 @@
 
     .sub-filters select {
       width: 100%;
-      padding: 7px 10px;
-      border-radius: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
       border: 1px solid #cbd5e1;
       background: #ffffff;
       color: var(--text);
-      font-size: 12.5px;
-      font-weight: 500;
+      font-size: 13px;
+      font-weight: 600;
       outline: none;
+    }
+
+    .filter-reset-btn {
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .filter-reset-btn.visible {
+      display: inline-flex;
     }
 
     /* Stats Bar */
@@ -793,8 +823,41 @@
     }
 
     @media (max-width: 720px) {
-      .vendor-panel { width: 100%; }
-      .sub-filters { grid-template-columns: 1fr 1fr; }
+      .header { padding: 14px 12px 16px; }
+      .logo-frame img { height: 46px; }
+      .brand-info h1 { font-size: 17.5px; }
+      .vendor-panel { width: 100%; padding: 8px 10px; }
+      .controls-sticky { padding: 10px 12px; }
+      .search-box {
+        flex: 1 1 100%;
+        width: 100%;
+      }
+      .search-box input {
+        padding: 14px 42px 14px 42px;
+        font-size: 16px;
+      }
+      .action-btns-group {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .download-btn, .quote-toggle-btn {
+        justify-content: center;
+        padding: 10px 10px;
+        font-size: 13px;
+        width: 100%;
+      }
+      .sub-filters {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .sub-filters select:last-of-type {
+        grid-column: span 2;
+      }
+      .sub-filters.has-reset select:last-of-type {
+        grid-column: span 1;
+      }
       .items-grid { grid-template-columns: 1fr; }
     }
   </style>
@@ -837,15 +900,17 @@
       <div class="search-row">
         <div class="search-box">
           <span class="search-icon">🔍</span>
-          <input type="search" id="searchInput" placeholder="Buscar modelo, repuesto o código (ej. A15, iPhone 13, S23 Ultra, batería, dock)..." autocomplete="off" />
-          <button class="clear-btn" id="clearBtn" title="Limpiar búsqueda">✕</button>
+          <input type="search" id="searchInput" placeholder="Buscar modelo, repuesto o código (ej. A15, iPhone 13, batería)..." autocomplete="off" />
+          <button type="button" class="clear-btn" id="clearBtn" title="Limpiar búsqueda">✕</button>
         </div>
-        <a href="https://drive.google.com/drive/folders/1OPt7HMiASHqxpI5VWd2xOHK2LLQoYNlw" target="_blank" rel="noopener noreferrer" class="download-btn" title="Descargar archivo de lista de precios">
-          📥 Descargar Lista
-        </a>
-        <button type="button" class="quote-toggle-btn" id="openDrawerBtn">
-          📋 Mi Presupuesto <span class="quote-badge-count" id="headerCartCount">0</span>
-        </button>
+        <div class="action-btns-group">
+          <a href="https://drive.google.com/drive/folders/1OPt7HMiASHqxpI5VWd2xOHK2LLQoYNlw" target="_blank" rel="noopener noreferrer" class="download-btn" title="Descargar archivo de lista de precios">
+            📥 Descargar Lista
+          </a>
+          <button type="button" class="quote-toggle-btn" id="openDrawerBtn">
+            📋 Presupuesto <span class="quote-badge-count" id="headerCartCount">0</span>
+          </button>
+        </div>
       </div>
 
       <div class="cat-scroll" id="catTabs">
@@ -859,7 +924,7 @@
         <button class="cat-btn" data-cat="Audio, Huellas y Conectores">Audio y Huellas (24)</button>
       </div>
 
-      <div class="sub-filters">
+      <div class="sub-filters" id="subFiltersWrap">
         <select id="brandFilter" aria-label="Filtrar por marca">
           <option value="TODAS">Marca: Todas</option>
         </select>
@@ -872,6 +937,7 @@
           <option value="Liquidación">En Liquidación</option>
           <option value="No disponible">Agotados / No Disp.</option>
         </select>
+        <button type="button" class="filter-reset-btn" id="resetFiltersBtn" title="Restablecer filtros">↺ Limpiar filtros</button>
       </div>
     </div>
   </div>
@@ -1319,6 +1385,13 @@
       const selectedStatus = statusFilter.value;
 
       clearBtn.classList.toggle('visible', rawQuery.length > 0);
+      const hasActiveSub = selectedCat !== 'TODAS' || selectedBrand !== 'TODAS' || selectedSub !== 'TODAS' || selectedStatus !== 'TODOS';
+      const resetBtn = document.getElementById('resetFiltersBtn');
+      const subWrap = document.getElementById('subFiltersWrap');
+      if (resetBtn && subWrap) {
+        resetBtn.classList.toggle('visible', hasActiveSub);
+        subWrap.classList.toggle('has-reset', hasActiveSub);
+      }
 
       filteredItems = CATALOG.filter(item => {
         if (selectedCat !== 'TODAS' && item.c !== selectedCat) return false;
@@ -1372,6 +1445,15 @@
     brandFilter.addEventListener('change', applyFilters);
     subcatFilter.addEventListener('change', applyFilters);
     statusFilter.addEventListener('change', applyFilters);
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      selectedCat = 'TODAS';
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === 'TODAS'));
+      brandFilter.value = 'TODAS';
+      updateSubcatOptions();
+      subcatFilter.value = 'TODAS';
+      statusFilter.value = 'TODOS';
+      applyFilters();
+    });
     budgetCurrency.addEventListener('change', updateCartUI);
     budgetLimitInput.addEventListener('input', updateCartUI);
 
