@@ -1018,12 +1018,12 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0"></script>
   <script src="catalogo.js"></script>
   <script>
     if (typeof CATALOG === 'undefined') {
       document.getElementById('itemsGrid').innerHTML = '<div style="grid-column:1/-1;background:#fee2e2;color:#991b1b;padding:20px;border-radius:12px;font-weight:700;">⚠️ Error: No se encontró el archivo <code>catalogo.js</code> en la misma carpeta que <code>index.html</code>. Asegúrate de subir ambos archivos juntos a GitHub.</div>';
     }
-    const EXCHANGE_RATE = 37; // 1 USD = C$37
     const VENDORS = {
       cairo: { name: 'Ing. Cairo Casanova', shortName: 'Cairo', phone: '50586914437', display: '8691-4437' },
       francisco: { name: 'Francisco', shortName: 'Francisco', phone: '50575321221', display: '7532-1221' }
@@ -1066,17 +1066,44 @@
     const budgetCurrency = document.getElementById('budgetCurrency');
     const budgetLimitInput = document.getElementById('budgetLimitInput');
 
+    function normalizeStr(str) {
+      return (str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
     const CATALOG_MAP = {};
+    const SEARCH_POOL = [];
     CATALOG.forEach(item => {
       if (!item.d || item.d === 'nan') {
         item.d = item.s || 'Repuesto WOC';
       }
       CATALOG_MAP[item.id] = item;
+      SEARCH_POOL.push({
+        item,
+        d: normalizeStr(item.d),
+        m: normalizeStr(item.m),
+        s: normalizeStr(item.s),
+        c: normalizeStr(item.c),
+        q: normalizeStr(item.q),
+        id: normalizeStr(item.id)
+      });
     });
 
-    function normalizeStr(str) {
-      return (str || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-    }
+    const fuseInstance = (typeof Fuse !== 'undefined')
+      ? new Fuse(SEARCH_POOL, {
+          keys: [
+            { name: 'd', weight: 0.45 },
+            { name: 'm', weight: 0.20 },
+            { name: 's', weight: 0.15 },
+            { name: 'id', weight: 0.10 },
+            { name: 'q', weight: 0.05 },
+            { name: 'c', weight: 0.05 }
+          ],
+          threshold: 0.32,
+          ignoreLocation: true,
+          minMatchCharLength: 2,
+          useExtendedSearch: true
+        })
+      : null;
 
     function syncVendorUI() {
       const v = VENDORS[selectedVendorKey];
@@ -1216,20 +1243,20 @@
           totalUSD += item.p * qty;
         }
       });
-      const grandTotalUSD = totalUSD + (totalNIO / EXCHANGE_RATE);
-      const grandTotalNIO = totalNIO + (totalUSD * EXCHANGE_RATE);
-      return { count, totalUSD, totalNIO, grandTotalUSD, grandTotalNIO, hasConsult };
+      return { count, totalUSD, totalNIO, hasConsult };
     }
 
     function updateCartUI() {
-      const { count, totalUSD, totalNIO, grandTotalUSD, grandTotalNIO, hasConsult } = getCartStats();
+      const { count, totalUSD, totalNIO, hasConsult } = getCartStats();
       headerCartCount.textContent = count;
 
       if (count > 0) {
         floatingBar.classList.add('visible');
-        let totalLabel = `$${grandTotalUSD.toFixed(2)} USD / C$${grandTotalNIO.toFixed(2)}`;
-        if (hasConsult) totalLabel += ' (+ a consultar)';
-        fbSummary.textContent = `${count} ${count === 1 ? 'repuesto' : 'repuestos'} • Total: ${totalLabel}`;
+        const parts = [];
+        if (totalUSD > 0) parts.push(`$${totalUSD.toFixed(2)} USD`);
+        if (totalNIO > 0) parts.push(`C$${totalNIO.toFixed(2)}`);
+        if (hasConsult) parts.push('+ ítems a consultar');
+        fbSummary.textContent = `${count} ${count === 1 ? 'repuesto' : 'repuestos'} • Total: ${parts.join(' | ')}`;
       } else {
         floatingBar.classList.remove('visible');
       }
@@ -1241,10 +1268,7 @@
             <p style="font-size:15px;font-weight:700;color:#0f172a;margin-bottom:6px;">Tu presupuesto está vacío</p>
             <p style="font-size:13px;">Agrega repuestos con <strong>"+ Presupuesto"</strong> para verificar el monto total antes de comprar por WhatsApp.</p>
           </div>`;
-        cartTotalsBox.innerHTML = `
-          <div class="total-row"><span>Total en Dólares (USD):</span><span>$0.00 USD</span></div>
-          <div class="total-row" style="margin-bottom:0;"><span>Total en Córdobas (C$):</span><span>C$0.00</span></div>
-          <div style="font-size:11px;color:#64748b;margin-top:4px;">Tasa de cambio aplicada: $1 USD = C$${EXCHANGE_RATE}</div>`;
+        cartTotalsBox.innerHTML = '<div class="total-row"><span>Monto total verificado:</span><span>$0.00</span></div>';
         return;
       }
 
@@ -1266,13 +1290,12 @@
       }).join('');
 
       let totalsHtml = '';
-      if (totalUSD > 0 && totalNIO > 0) {
-        totalsHtml += `<div style="font-size:11.5px;color:#475569;margin-bottom:6px;padding-bottom:6px;border-bottom:1px dashed #e2e8f0;">Desglose por lista: <strong>$${totalUSD.toFixed(2)} USD</strong> + <strong>C$${totalNIO.toFixed(2)}</strong></div>`;
+      if (totalUSD > 0) {
+        totalsHtml += `<div class="total-row"><span>Total Dólares (USD):</span><span>$${totalUSD.toFixed(2)} USD</span></div>`;
       }
-      totalsHtml += `<div class="total-row"><span>Total en Dólares (USD):</span><span>$${grandTotalUSD.toFixed(2)} USD</span></div>`;
-      totalsHtml += `<div class="total-row"><span>Total en Córdobas (C$):</span><span>C$${grandTotalNIO.toFixed(2)}</span></div>`;
-      totalsHtml += `<div style="font-size:11px;color:#64748b;margin-top:2px;">Tipo de cambio: $1 USD = C$${EXCHANGE_RATE}</div>`;
-
+      if (totalNIO > 0) {
+        totalsHtml += `<div class="total-row"><span>Total Córdobas (C$):</span><span>C$${totalNIO.toFixed(2)}</span></div>`;
+      }
       if (hasConsult) {
         totalsHtml += `<div style="font-size:11.5px;color:#b45309;margin-top:4px;">* Incluye artículos con precio a consultar.</div>`;
       }
@@ -1280,13 +1303,12 @@
       const limitVal = parseFloat(budgetLimitInput.value);
       const bCur = budgetCurrency.value;
       if (!isNaN(limitVal) && limitVal > 0) {
-        const currentTotalInSelectedCur = bCur === 'USD' ? grandTotalUSD : grandTotalNIO;
-        const diff = limitVal - currentTotalInSelectedCur;
-        const sym = bCur === 'USD' ? '$' : 'C$';
+        const currentRelevant = bCur === 'USD' ? totalUSD : totalNIO;
+        const diff = limitVal - currentRelevant;
         if (diff >= 0) {
-          totalsHtml += `<div class="budget-alert budget-ok">✓ Dentro de presupuesto (${bCur}): te quedan disponibles ${sym}${diff.toFixed(2)}</div>`;
+          totalsHtml += `<div class="budget-alert budget-ok">✓ Dentro de presupuesto (${bCur}): te sobran ${bCur === 'USD' ? '$' : 'C$'}${diff.toFixed(2)}</div>`;
         } else {
-          totalsHtml += `<div class="budget-alert budget-over">⚠ Te pasas del presupuesto (${bCur}) por ${sym}${Math.abs(diff).toFixed(2)}</div>`;
+          totalsHtml += `<div class="budget-alert budget-over">⚠ Excede presupuesto (${bCur}) por ${bCur === 'USD' ? '$' : 'C$'}${Math.abs(diff).toFixed(2)}</div>`;
         }
       }
 
@@ -1301,7 +1323,7 @@
       }
       const v = VENDORS[selectedVendorKey];
       const workshop = clientWorkshopInput.value.trim();
-      const { totalUSD, totalNIO, grandTotalUSD, grandTotalNIO, hasConsult, count } = getCartStats();
+      const { totalUSD, totalNIO, hasConsult, count } = getCartStats();
 
       const lines = [`Hola *${v.shortName}* (World of Casanova) 👋, confirmo el siguiente pedido:`];
       if (workshop) lines.push(`🏢 *Taller / Cliente:* ${workshop}`);
@@ -1318,11 +1340,8 @@
 
       lines.push('');
       lines.push(`📦 *Total artículos:* ${count} ${count === 1 ? 'unidad' : 'unidades'}`);
-      if (totalUSD > 0 && totalNIO > 0) {
-        lines.push(`🧾 *Subtotales:* $${totalUSD.toFixed(2)} USD + C$${totalNIO.toFixed(2)}`);
-      }
-      lines.push(`💰 *Total en Dólares:* *$${grandTotalUSD.toFixed(2)} USD*`);
-      lines.push(`💰 *Total en Córdobas:* *C$${grandTotalNIO.toFixed(2)}* _(T/C: $1 = C$${EXCHANGE_RATE})_`);
+      if (totalUSD > 0) lines.push(`💰 *Total USD:* *$${totalUSD.toFixed(2)}*`);
+      if (totalNIO > 0) lines.push(`💰 *Total C$:* *C$${totalNIO.toFixed(2)}*`);
       if (hasConsult) lines.push(`_(Incluye ítems con precio a consultar)_`);
 
       const url = `https://wa.me/${v.phone}?text=${encodeURIComponent(lines.join('\n'))}`;
@@ -1402,7 +1421,7 @@
         subWrap.classList.toggle('has-reset', hasActiveSub);
       }
 
-      filteredItems = CATALOG.filter(item => {
+      const matchesDropdowns = (item) => {
         if (selectedCat !== 'TODAS' && item.c !== selectedCat) return false;
         if (selectedBrand !== 'TODAS' && item.m !== selectedBrand) return false;
         if (selectedSub !== 'TODAS' && item.s !== selectedSub) return false;
@@ -1413,14 +1432,31 @@
             return false;
           }
         }
-        if (tokens.length > 0) {
-          const haystack = normalizeStr(`${item.d} ${item.m} ${item.c} ${item.s} ${item.q} ${item.id}`);
-          for (let i = 0; i < tokens.length; i++) {
-            if (!haystack.includes(tokens[i])) return false;
-          }
-        }
         return true;
-      });
+      };
+
+      if (tokens.length > 0) {
+        if (fuseInstance) {
+          // Búsqueda difusa con Fuse.js: ordena por relevancia y tolera errores de tipeo
+          const extendedQuery = tokens.map(t => `'${t}`).join(' ');
+          let results = fuseInstance.search(extendedQuery);
+          if (results.length === 0) {
+            results = fuseInstance.search(rawQuery);
+          }
+          filteredItems = results
+            .map(r => r.item.item)
+            .filter(matchesDropdowns);
+        } else {
+          // Respaldo si no hay conexión al CDN de Fuse.js
+          filteredItems = CATALOG.filter(item => {
+            if (!matchesDropdowns(item)) return false;
+            const haystack = normalizeStr(`${item.d} ${item.m} ${item.c} ${item.s} ${item.q} ${item.id}`);
+            return tokens.every(t => haystack.includes(t));
+          });
+        }
+      } else {
+        filteredItems = CATALOG.filter(matchesDropdowns);
+      }
 
       visibleLimit = 60;
       renderCards();
