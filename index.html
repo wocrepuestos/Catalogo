@@ -1354,7 +1354,7 @@
 
     function hasFrame(item) {
       const fullText = `${item.d || ''} ${item.s || ''} ${item.q || ''} ${item.o || ''}`;
-      return /(?:^|[\s(/\-\[])(?:c\s*\/\s*m|con\s+marco)(?:$|[\s)/\-\].,])/i.test(fullText);
+      return /(?:^|[\s(/\-\[])(?:c\s*\/\s*m|con\s+marco|oled\s+premium)(?:$|[\s)/\-\].,])/i.test(fullText);
     }
 
     function renderCards() {
