@@ -1198,12 +1198,18 @@
       const v = VENDORS[selectedVendorKey];
       const tipo = [item.c, item.s].filter(Boolean).join(' / ');
       const qual = (item.q && item.q !== 'Estándar') ? `\n• *Calidad:* ${item.q}` : '';
+      const priceNIO = getPriceNIO(item);
+      const totalLine = priceNIO !== null
+        ? `C$${formatNumberClean(priceNIO)} ($${(priceNIO / EXCHANGE_RATE).toFixed(2)} USD)`
+        : 'A consultar';
       const msg = [
         `Hola *${v.shortName}* (World of Casanova) 👋, deseo comprar:`,
         `• *Repuesto:* ${getItemPlainLabel(item)}`,
         `• *Tipo:* ${tipo} [${item.m}]${qual}`,
-        `• *Precio lista:* ${formatPriceText(item)}`,
-        `• *Código:* \`${item.id}\``
+        `• *Total:* ${totalLine}`,
+        `• *Código:* \`${item.id}\``,
+        '',
+        'Gracias por tu pedido, espera confirmación de disponibilidad.'
       ].join('\n');
       return `https://wa.me/${v.phone}?text=${encodeURIComponent(msg)}`;
     }
@@ -1211,6 +1217,12 @@
     function saveCart() {
       localStorage.setItem('woc_cart', JSON.stringify(cart));
       updateCartUI();
+    }
+
+    function addCartItem(id) {
+      cart[id] = (cart[id] || 0) + 1;
+      saveCart();
+      renderCards();
     }
 
     function toggleCartItem(id) {
@@ -1268,7 +1280,7 @@
         cartItemsContainer.innerHTML = `
           <div style="text-align:center;padding:40px 16px;color:#64748b;">
             <p style="font-size:15px;font-weight:700;color:#0f172a;margin-bottom:6px;">Tu presupuesto está vacío</p>
-            <p style="font-size:13px;">Agrega repuestos con <strong>"+ Presupuesto"</strong> para verificar el monto total antes de comprar por WhatsApp.</p>
+            <p style="font-size:13px;">Agrega repuestos con <strong>"+ Agregar"</strong> para verificar el monto total antes de comprar por WhatsApp.</p>
           </div>`;
         cartTotalsBox.innerHTML = `
           <div class="total-row"><span>Total en Córdobas (C$):</span><span>C$0.00</span></div>
@@ -1347,6 +1359,8 @@
       lines.push(`💰 *Total en Córdobas:* *C$${formatNumberClean(grandTotalNIO)}*`);
       lines.push(`💰 *Total en Dólares:* *$${grandTotalUSD.toFixed(2)} USD*`);
       if (hasConsult) lines.push(`_(Incluye ítems con precio a consultar)_`);
+      lines.push('');
+      lines.push('Gracias por tu pedido, espera confirmación de disponibilidad.');
 
       const url = `https://wa.me/${v.phone}?text=${encodeURIComponent(lines.join('\n'))}`;
       window.open(url, '_blank', 'noopener');
@@ -1386,8 +1400,8 @@
         const actionsHtml = isUnavail
           ? `<span class="wa-order-btn disabled">Agotado</span>`
           : `
-            <button type="button" class="btn-add-quote ${inCart ? 'added' : ''}" onclick="toggleCartItem('${item.id}')">
-              ${inCart ? '✓ En lista (' + cart[item.id] + ')' : '+ Presupuesto'}
+            <button type="button" class="btn-add-quote ${inCart ? 'added' : ''}" onclick="addCartItem('${item.id}')">
+              ${inCart ? '+ Agregar (' + cart[item.id] + ' pc)' : '+ Agregar'}
             </button>
             <a class="wa-order-btn" href="${buildDirectWhatsAppLink(item)}" target="_blank" rel="noopener" title="Comprar directo con ${vName}">
               📲 Comprar
