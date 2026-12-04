@@ -1354,8 +1354,7 @@
       lines.push(`💰 *Total en Dólares:* *$${grandTotalUSD.toFixed(2)} USD*`);
       if (hasConsult) lines.push(`_(Incluye ítems con precio a consultar)_`);
 
-      const url = `https://wa.me/${v.phone}?text=${encodeURIComponent(lines.join('
-'))}`;
+      const url = `https://wa.me/${v.phone}?text=${encodeURIComponent(lines.join('\n'))}`;
       window.open(url, '_blank', 'noopener');
     }
 
