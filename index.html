@@ -473,6 +473,10 @@
       border-radius: 6px;
     }
 
+    .tag-frame-wrap {
+      margin-top: 6px;
+    }
+
     .tag-frame {
       background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
       color: #ffffff;
@@ -489,16 +493,6 @@
 
     .item-card.has-frame {
       border-left: 4px solid #f97316;
-    }
-
-    .hl-frame {
-      background: #ffedd5;
-      color: #c2410c;
-      padding: 1px 6px;
-      border-radius: 5px;
-      font-weight: 800;
-      border: 1px solid #fdba74;
-      display: inline-block;
     }
 
     .status-badge {
@@ -1363,11 +1357,6 @@
       return /(?:^|[\s(/\-\[])(?:c\s*\/\s*m|con\s+marco)(?:$|[\s)/\-\].,])/i.test(fullText);
     }
 
-    function highlightFrameText(text) {
-      if (!text) return '';
-      return text.replace(/(\bcon\s+marco\b|\bc\s*\/\s*m\b)/gi, '<span class="hl-frame">$1</span>');
-    }
-
     function renderCards() {
       const slice = filteredItems.slice(0, visibleLimit);
       resultCount.innerHTML = `Mostrando <strong>${slice.length}</strong> de <strong>${filteredItems.length}</strong> repuestos`;
@@ -1388,10 +1377,11 @@
         const isUnavail = item.st === 'No disponible' || item.st === 'No existe';
         const inCart = Boolean(cart[item.id]);
         const isFrame = hasFrame(item);
-        const showFrameHighlight = isFrame && !isUnavail;
-        const subTextRaw = [item.s, item.q !== 'Estándar' ? item.q : ''].filter(Boolean).join(' • ');
-        const descDisplay = showFrameHighlight ? highlightFrameText(item.d) : item.d;
-        const subTextDisplay = showFrameHighlight ? highlightFrameText(subTextRaw) : subTextRaw;
+        const showFrameBadge = isFrame && !isUnavail;
+        const cleanQual = (item.q && item.q !== 'Estándar')
+          ? item.q.replace(/\s*\|\s*con\s+marco/gi, '').replace(/^con\s+marco$/gi, '').trim()
+          : '';
+        const subTextDisplay = [item.s, cleanQual].filter(Boolean).join(' • ');
 
         const actionsHtml = isUnavail
           ? `<span class="wa-order-btn disabled">Agotado</span>`
@@ -1404,17 +1394,17 @@
             </a>`;
 
         return `
-          <article class="item-card ${inCart ? 'in-cart' : ''} ${showFrameHighlight ? 'has-frame' : ''}">
+          <article class="item-card ${inCart ? 'in-cart' : ''} ${showFrameBadge ? 'has-frame' : ''}">
             <div>
               <div class="card-top">
                 <div class="meta-tags">
                   <span class="tag-cat">${item.c}</span>
                   <span class="tag-brand">${item.m}</span>
-                  ${showFrameHighlight ? '<span class="tag-frame">✦ CON MARCO</span>' : ''}
                 </div>
                 ${getStatusBadge(item.st)}
               </div>
-              <div class="item-desc">${descDisplay}</div>
+              <div class="item-desc">${item.d}</div>
+              ${showFrameBadge ? '<div class="tag-frame-wrap"><span class="tag-frame">✦ CON MARCO</span></div>' : ''}
               ${subTextDisplay ? `<div class="item-sub">${subTextDisplay}</div>` : ''}
             </div>
             <div class="card-bottom">
