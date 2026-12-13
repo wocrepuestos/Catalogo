@@ -1199,12 +1199,7 @@
 
     function getPriceNIO(item) {
       if (item.p === null || item.p === undefined) return null;
-      const rawNIO = item.cur === 'C$' ? Number(item.p) : Number(item.p) * EXCHANGE_RATE;
-      return Math.round(rawNIO);
-    }
-
-    function formatNIO(val) {
-      return Math.round(val).toLocaleString('en-US');
+      return item.cur === 'C$' ? Number(item.p) : Number(item.p) * EXCHANGE_RATE;
     }
 
     function formatNumberClean(val) {
@@ -1219,13 +1214,13 @@
       if (priceNIO === null) {
         return '<span class="price-na">Consultar precio</span>';
       }
-      return `<span class="price-main">C$${formatNIO(priceNIO)}</span>`;
+      return `<span class="price-main">C$${formatNumberClean(priceNIO)}</span>`;
     }
 
     function formatPriceText(item) {
       const priceNIO = getPriceNIO(item);
       if (priceNIO === null) return 'A consultar';
-      return `C$${formatNIO(priceNIO)}`;
+      return `C$${formatNumberClean(priceNIO)}`;
     }
 
     function getStatusBadge(st) {
@@ -1266,11 +1261,11 @@
       const qty = cart[item.id] ? Number(cart[item.id]) : 1;
       const priceNIO = getPriceNIO(item);
       const unitLine = priceNIO !== null
-        ? `C$${formatNIO(priceNIO)} ($${(priceNIO / EXCHANGE_RATE).toFixed(2)} USD)`
+        ? `C$${formatNumberClean(priceNIO)} ($${(priceNIO / EXCHANGE_RATE).toFixed(2)} USD)`
         : 'A consultar';
       const totalNIO = priceNIO !== null ? priceNIO * qty : null;
       const totalLine = totalNIO !== null
-        ? `C$${formatNIO(totalNIO)} ($${(totalNIO / EXCHANGE_RATE).toFixed(2)} USD)`
+        ? `C$${formatNumberClean(totalNIO)} ($${(totalNIO / EXCHANGE_RATE).toFixed(2)} USD)`
         : 'A consultar';
       const lines = [
         `Hola *${v.shortName}* (World of Casanova) 👋, deseo comprar:`,
@@ -1345,7 +1340,7 @@
 
       if (count > 0) {
         floatingBar.classList.add('visible');
-        let totalLabel = `C$${formatNIO(grandTotalNIO)} ($${grandTotalUSD.toFixed(2)} USD)`;
+        let totalLabel = `C$${formatNumberClean(grandTotalNIO)} ($${grandTotalUSD.toFixed(2)} USD)`;
         if (hasConsult) totalLabel += ' (+ a consultar)';
         fbSummary.textContent = `${count} ${count === 1 ? 'repuesto' : 'repuestos'} • Total: ${totalLabel}`;
       } else {
@@ -1360,7 +1355,7 @@
             <p style="font-size:13px;">Agrega repuestos con <strong>"+ Agregar"</strong> para verificar el monto total antes de comprar por WhatsApp.</p>
           </div>`;
         cartTotalsBox.innerHTML = `
-          <div class="total-row"><span>Total en Córdobas (C$):</span><span>C$0</span></div>
+          <div class="total-row"><span>Total en Córdobas (C$):</span><span>C$0.00</span></div>
           <div class="total-row" style="margin-bottom:0;"><span>Total en Dólares (USD):</span><span>$0.00 USD</span></div>`;
         return;
       }
@@ -1369,7 +1364,7 @@
         const item = CATALOG_MAP[id];
         const qty = cart[id];
         const priceNIO = getPriceNIO(item);
-        const subtotalLine = priceNIO !== null ? ` • Subtotal: C$${formatNIO(priceNIO * qty)}` : '';
+        const subtotalLine = priceNIO !== null ? ` • Subtotal: C$${formatNumberClean(priceNIO * qty)}` : '';
         return `
           <div class="cart-item">
             <div class="cart-item-info">
@@ -1385,7 +1380,7 @@
       }).join('');
 
       let totalsHtml = '';
-      totalsHtml += `<div class="total-row"><span>Total en Córdobas (C$):</span><span>C$${formatNIO(grandTotalNIO)}</span></div>`;
+      totalsHtml += `<div class="total-row"><span>Total en Córdobas (C$):</span><span>C$${formatNumberClean(grandTotalNIO)}</span></div>`;
       totalsHtml += `<div class="total-row" style="margin-bottom:0;"><span>Total en Dólares (USD):</span><span>$${grandTotalUSD.toFixed(2)} USD</span></div>`;
 
       if (hasConsult) {
@@ -1398,11 +1393,10 @@
         const currentTotalInSelectedCur = bCur === 'USD' ? grandTotalUSD : grandTotalNIO;
         const diff = limitVal - currentTotalInSelectedCur;
         const sym = bCur === 'USD' ? '$' : 'C$';
-        const fmtDiff = (v) => bCur === 'USD' ? formatNumberClean(v) : formatNIO(v);
         if (diff >= 0) {
-          totalsHtml += `<div class="budget-alert budget-ok">✓ Dentro de presupuesto (${bCur}): te quedan disponibles ${sym}${fmtDiff(diff)}</div>`;
+          totalsHtml += `<div class="budget-alert budget-ok">✓ Dentro de presupuesto (${bCur}): te quedan disponibles ${sym}${formatNumberClean(diff)}</div>`;
         } else {
-          totalsHtml += `<div class="budget-alert budget-over">⚠ Te pasas del presupuesto (${bCur}) por ${sym}${fmtDiff(Math.abs(diff))}</div>`;
+          totalsHtml += `<div class="budget-alert budget-over">⚠ Te pasas del presupuesto (${bCur}) por ${sym}${formatNumberClean(Math.abs(diff))}</div>`;
         }
       }
 
@@ -1434,7 +1428,7 @@
 
       lines.push('');
       lines.push(`📦 *Total artículos:* ${count} ${count === 1 ? 'unidad' : 'unidades'}`);
-      lines.push(`💰 *Total en Córdobas:* *C$${formatNIO(grandTotalNIO)}*`);
+      lines.push(`💰 *Total en Córdobas:* *C$${formatNumberClean(grandTotalNIO)}*`);
       lines.push(`💰 *Total en Dólares:* *$${grandTotalUSD.toFixed(2)} USD*`);
       if (hasConsult) lines.push(`_(Incluye ítems con precio a consultar)_`);
       lines.push('');
