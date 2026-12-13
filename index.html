@@ -390,6 +390,74 @@
       display: inline-flex;
     }
 
+    /* Product Quality & Frame Badges */
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+      align-items: center;
+    }
+
+    .tag-frame {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.4px;
+      border: 1px solid #fb923c;
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.6), 0 1px 3px rgba(234, 88, 12, 0.35);
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
+    }
+
+    .qual-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    /* 2. Original -> Amarillo */
+    .qual-original {
+      background: #fef08a;
+      color: #854d0e;
+      border: 1px solid #facc15;
+      box-shadow: 0 1px 2px rgba(234, 179, 8, 0.18);
+    }
+
+    /* 3. OLED o AAA -> Rojo */
+    .qual-oled-aaa {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #f87171;
+      box-shadow: 0 1px 2px rgba(239, 68, 68, 0.15);
+    }
+
+    /* 4. Incell -> Celeste */
+    .qual-incell {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #38bdf8;
+      box-shadow: 0 1px 2px rgba(14, 165, 233, 0.15);
+    }
+
+    /* 5. Soft OLED -> Azul */
+    .qual-soft-oled {
+      background: #dbeafe;
+      color: #1e3a8a;
+      border: 1px solid #3b82f6;
+      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.18);
+    }
+
     /* Stats Bar */
     .stats-bar {
       max-width: 1180px;
@@ -1366,6 +1434,38 @@
       return /(?:^|[\s(/\-\[])(?:c\s*\/\s*m|con\s+marco|oled\s+premium)(?:$|[\s)/\-\].,])/i.test(fullText);
     }
 
+    function getQualityBadges(item) {
+      const nameText = `${item.d || ''} ${item.q || ''}`;
+      const badges = [];
+
+      // 5. Soft OLED -> Azul (se evalúa antes que OLED genérico para no duplicar)
+      const isSoftOled = /(?:^|[\s(/\-\[])soft\s*oled(?:$|[\s)/\-\].,])/i.test(nameText);
+      if (isSoftOled) {
+        badges.push('<span class="qual-badge qual-soft-oled">SOFT OLED</span>');
+      }
+
+      // 3. OLED o AAA -> Rojo
+      const withoutSoftOled = nameText.replace(/soft\s*oled/gi, '');
+      const hasOled = /(?:^|[\s(/\-\[])oled(?:$|[\s)/\-\].,])/i.test(withoutSoftOled);
+      const hasAAA = /(?:^|[\s(/\-\[])aaa(?:$|[\s)/\-\].,])/i.test(nameText);
+      if (hasOled || hasAAA) {
+        const label = (hasOled && hasAAA) ? 'OLED • AAA' : (hasOled ? 'OLED' : 'AAA');
+        badges.push(`<span class="qual-badge qual-oled-aaa">${label}</span>`);
+      }
+
+      // 4. Incell -> Celeste
+      if (/(?:^|[\s(/\-\[])in\s*cell(?:$|[\s)/\-\].,])/i.test(nameText)) {
+        badges.push('<span class="qual-badge qual-incell">INCELL</span>');
+      }
+
+      // 2. Original -> Amarillo
+      if (/(?:^|[\s(/\-\[])original(?:$|[\s)/\-\].,])/i.test(nameText)) {
+        badges.push('<span class="qual-badge qual-original">ORIGINAL</span>');
+      }
+
+      return badges;
+    }
+
     function renderCards() {
       const slice = filteredItems.slice(0, visibleLimit);
       resultCount.innerHTML = `Mostrando <strong>${slice.length}</strong> de <strong>${filteredItems.length}</strong> repuestos`;
@@ -1387,6 +1487,14 @@
         const inCart = Boolean(cart[item.id]);
         const isFrame = hasFrame(item);
         const showFrameBadge = isFrame && !isUnavail;
+        const qualBadges = getQualityBadges(item);
+
+        const highlightTags = [];
+        if (showFrameBadge) {
+          highlightTags.push('<span class="tag-frame">✦ CON MARCO</span>');
+        }
+        highlightTags.push(...qualBadges);
+
         const cleanQual = (item.q && item.q !== 'Estándar')
           ? item.q.replace(/\s*\|\s*con\s+marco/gi, '').replace(/^con\s+marco$/gi, '').trim()
           : '';
@@ -1413,7 +1521,7 @@
                 ${getStatusBadge(item.st)}
               </div>
               <div class="item-desc">${item.d}</div>
-              ${showFrameBadge ? '<div class="tag-frame-wrap"><span class="tag-frame">✦ CON MARCO</span></div>' : ''}
+              ${highlightTags.length > 0 ? `<div class="badges-row">${highlightTags.join('')}</div>` : ''}
               ${subTextDisplay ? `<div class="item-sub">${subTextDisplay}</div>` : ''}
             </div>
             <div class="card-bottom">
