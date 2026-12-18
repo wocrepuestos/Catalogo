@@ -562,12 +562,54 @@
     .st-nodisp { background: var(--red-bg); color: var(--red-tx); }
     .st-liq { background: var(--amber-bg); color: var(--amber-tx); }
 
+    .item-title-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 9px;
+    }
+
+    .item-icon-box {
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--navy);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .item-icon-box svg {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+
+    .item-icon-box.ic-pantalla { background: #e0f2fe; border-color: #bae6fd; color: #0284c7; }
+    .item-icon-box.ic-bateria  { background: #dcfce7; border-color: #bbf7d0; color: #16a34a; }
+    .item-icon-box.ic-carga    { background: #ffedd5; border-color: #fed7aa; color: #ea580c; }
+    .item-icon-box.ic-camara   { background: #ede9fe; border-color: #ddd6fe; color: #7c3aed; }
+    .item-icon-box.ic-flex     { background: #fef3c7; border-color: #fde68a; color: #d97706; }
+    .item-icon-box.ic-tapa     { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+    .item-icon-box.ic-audio    { background: #ffe4e6; border-color: #fecdd3; color: #e11d48; }
+    .item-icon-box.ic-default  { background: #f1f5f9; border-color: #e2e8f0; color: #475569; }
+
+    .item-title-content {
+      flex: 1;
+      min-width: 0;
+    }
+
     .item-desc {
       font-size: 14.5px;
       font-weight: 700;
       color: var(--text);
       word-break: break-word;
-      margin-top: 8px;
+      line-height: 1.32;
     }
 
     .item-sub {
@@ -1010,7 +1052,6 @@
         </select>
         <select id="statusFilter" aria-label="Filtrar por disponibilidad">
           <option value="TODOS">Estado: Todos</option>
-          <option value="Disponible">Solo Disponibles</option>
           <option value="Liquidación">En Liquidación</option>
           <option value="No disponible">Agotados / No Disp.</option>
         </select>
@@ -1224,7 +1265,7 @@
     }
 
     function getStatusBadge(st) {
-      if (st === 'Disponible') return '<span class="status-badge st-disp">Disponible</span>';
+      if (!st || st === 'Disponible') return '';
       if (st === 'Liquidación') return '<span class="status-badge st-liq">Liquidación</span>';
       if (st === 'No disponible' || st === 'No existe') return `<span class="status-badge st-nodisp">${st}</span>`;
       return `<span class="status-badge st-liq">${st}</span>`;
@@ -1457,6 +1498,99 @@
       return (desc || '').replace(/(^|[\s(/\-\[])(con\s+marco|c\s*\/\s*m)(?=$|[\s)/\-\].,])/gi, '$1<span class="hl-frame">$2</span>');
     }
 
+    function getCategoryIconHTML(item) {
+      const cat = normalizeStr(item.c || '');
+      const sub = normalizeStr(item.s || '');
+      const desc = normalizeStr(item.d || '');
+      const text = `${cat} ${sub} ${desc}`;
+
+      if (cat.includes('pantalla')) {
+        return `<div class="item-icon-box ic-pantalla" title="Pantalla">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="2" width="14" height="20" rx="2.5"></rect>
+            <path d="M9 5h6"></path>
+            <line x1="9" y1="18" x2="15" y2="18"></line>
+            <path d="M8 9l3-3M8 13l7-7" stroke-opacity="0.55"></path>
+          </svg>
+        </div>`;
+      }
+      if (cat.includes('bateria')) {
+        return `<div class="item-icon-box ic-bateria" title="Batería">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="12" height="18" rx="2"></rect>
+            <path d="M9.5 2h5"></path>
+            <path d="M13 8l-3 5h3l-2 5" stroke-width="1.9"></path>
+          </svg>
+        </div>`;
+      }
+      if (cat.includes('carga') || text.includes('pin de carga') || text.includes('dock')) {
+        return `<div class="item-icon-box ic-carga" title="Carga y Pines">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="6" width="18" height="12" rx="2"></rect>
+            <rect x="8" y="14" width="8" height="4" rx="1"></rect>
+            <path d="M7 10h2M11 10h2M15 10h2"></path>
+            <path d="M10 18v2M14 18v2"></path>
+          </svg>
+        </div>`;
+      }
+      if (cat.includes('camara')) {
+        return `<div class="item-icon-box ic-camara" title="Cámara">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="3"></rect>
+            <circle cx="12" cy="12" r="4"></circle>
+            <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"></circle>
+            <circle cx="17.5" cy="8.5" r="0.8" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>`;
+      }
+      if (cat.includes('flex')) {
+        return `<div class="item-icon-box ic-flex" title="Flex y Conectores">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 6h5a3 3 0 0 1 3 3v6a3 3 0 0 0 3 3h3"></path>
+            <rect x="3" y="4" width="3" height="4" rx="0.8" fill="currentColor" stroke="none"></rect>
+            <rect x="18" y="16" width="3" height="4" rx="0.8" fill="currentColor" stroke="none"></rect>
+            <path d="M5 10h3v4" stroke-opacity="0.6"></path>
+          </svg>
+        </div>`;
+      }
+      if (cat.includes('tapa') || cat.includes('glass')) {
+        return `<div class="item-icon-box ic-tapa" title="Tapas, Glass e Insumos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="2" width="14" height="20" rx="2.5"></rect>
+            <rect x="7.5" y="4.5" width="5.5" height="6.5" rx="1.2"></rect>
+            <circle cx="10.25" cy="6.6" r="0.9" fill="currentColor" stroke="none"></circle>
+            <circle cx="10.25" cy="9.2" r="0.9" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>`;
+      }
+      if (cat.includes('audio') || cat.includes('huella')) {
+        if (text.includes('huella')) {
+          return `<div class="item-icon-box ic-audio" title="Sensor de Huella">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 11a2 2 0 0 1 2 2v3a5 5 0 0 1-.8 2.7"></path>
+              <path d="M10 13a2 2 0 0 1 4 0"></path>
+              <path d="M7.5 11.5A4.5 4.5 0 0 1 16.5 12v2a8 8 0 0 1-1.2 4.3"></path>
+              <path d="M5.5 10a6.5 6.5 0 0 1 13 0"></path>
+              <path d="M8 16.5a4 4 0 0 0 1.2 2.8"></path>
+            </svg>
+          </div>`;
+        }
+        return `<div class="item-icon-box ic-audio" title="Audio y Altavoz">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path d="M19 5a9 9 0 0 1 0 14"></path>
+          </svg>
+        </div>`;
+      }
+      return `<div class="item-icon-box ic-default" title="Repuesto">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+          <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"></path>
+        </svg>
+      </div>`;
+    }
+
     function renderCards() {
       const slice = filteredItems.slice(0, visibleLimit);
       resultCount.innerHTML = `Mostrando <strong>${slice.length}</strong> de <strong>${filteredItems.length}</strong> repuestos`;
@@ -1504,9 +1638,14 @@
                 </div>
                 ${getStatusBadge(item.st)}
               </div>
-              <div class="item-desc">${formatItemDescHTML(item.d)}</div>
-              ${showFrameBadge ? '<div class="tag-frame-wrap"><span class="tag-frame">✦ CON MARCO</span></div>' : ''}
-              ${subTextDisplay ? `<div class="item-sub">${subTextDisplay}</div>` : ''}
+              <div class="item-title-row">
+                ${getCategoryIconHTML(item)}
+                <div class="item-title-content">
+                  <div class="item-desc">${formatItemDescHTML(item.d)}</div>
+                  ${showFrameBadge ? '<div class="tag-frame-wrap"><span class="tag-frame">✦ CON MARCO</span></div>' : ''}
+                  ${subTextDisplay ? `<div class="item-sub">${subTextDisplay}</div>` : ''}
+                </div>
+              </div>
             </div>
             <div class="card-bottom">
               <div class="price-box">
