@@ -591,6 +591,12 @@
     }
 
     .item-icon-box.ic-pantalla { background: #e0f2fe; border-color: #bae6fd; color: #0284c7; }
+    .item-icon-box.ic-pantalla-marco {
+      background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+      border: 1.5px solid #f97316;
+      color: #c2410c;
+      box-shadow: 0 0 8px rgba(249, 115, 22, 0.28), inset 0 0 4px rgba(255, 255, 255, 0.7);
+    }
     .item-icon-box.ic-bateria  { background: #dcfce7; border-color: #bbf7d0; color: #16a34a; }
     .item-icon-box.ic-carga    { background: #ffedd5; border-color: #fed7aa; color: #ea580c; }
     .item-icon-box.ic-camara   { background: #ede9fe; border-color: #ddd6fe; color: #7c3aed; }
@@ -1505,6 +1511,17 @@
       const text = `${cat} ${sub} ${desc}`;
 
       if (cat.includes('pantalla')) {
+        if (hasFrame(item)) {
+          return `<div class="item-icon-box ic-pantalla-marco" title="Pantalla con marco">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="1.5" width="18" height="21" rx="3" stroke-width="2.1"></rect>
+              <rect x="6" y="4.2" width="12" height="15.6" rx="1.5" fill="currentColor" fill-opacity="0.14"></rect>
+              <path d="M9.5 6.8h5"></path>
+              <line x1="9.5" y1="17.2" x2="14.5" y2="17.2"></line>
+              <path d="M7.8 10.5l2.8-2.8M7.8 14l6.2-6.2" stroke-opacity="0.65"></path>
+            </svg>
+          </div>`;
+        }
         return `<div class="item-icon-box ic-pantalla" title="Pantalla">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <rect x="5" y="2" width="14" height="20" rx="2.5"></rect>
